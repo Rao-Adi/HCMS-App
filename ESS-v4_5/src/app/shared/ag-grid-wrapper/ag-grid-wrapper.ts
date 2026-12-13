@@ -500,11 +500,12 @@ export class AgGridWrapper implements OnInit, OnChanges {
     // instead, same as the reference Users grid.
     const allColumnIds = columns.map((col: any) => col.getId());
     this.gridApi.autoSizeColumns(allColumnIds);
+    this.filled = false; // every width was just reset to its content width
   }
 
   // A grid with few or short columns ends well short of its container and leaves an empty strip
-  // on the right (e.g. the three-column "Users in Role" modal). This hands that spare width to
-  // the widest column -- and ONLY ever widens it.
+  // on the right (e.g. the three-column "Users in Role" modal). This shares that spare width out across
+  // the columns in proportion to their content width -- and ONLY ever widens them.
   //
   // It is deliberately not sizeColumnsToFit(). That call rescales every column to an exact total,
   // so run against widths that were not final yet (an early pass, before every row had painted --
@@ -516,7 +517,12 @@ export class AgGridWrapper implements OnInit, OnChanges {
   // Called once, after the last auto-size pass, not on every pass. Skips columns that size
   // themselves (flex) or opt out (suppressSizeToFit), and anything pinned (not in the scrollable
   // centre area measured here).
-  private fillSpareWidth(): void {
+  // Set once spare width has been handed out. If the grid later gets narrower (the page's own scrollbar appears, the side
+  // menu opens), those widened columns would leave a horizontal scrollbar, so the columns are re-measured to their content
+  // width and the spare is shared out again against the new width.
+  private filled = false;
+
+  private fillSpareWidth(retry = true): void {
     if (!this.gridApi) return;
 
     const range = this.gridApi.getHorizontalPixelRange();
@@ -529,24 +535,32 @@ export class AgGridWrapper implements OnInit, OnChanges {
     // A few pixels of tolerance so rounding never triggers a pointless resize (or, worse, a
     // horizontal scrollbar for a 1px overshoot).
     const spare = viewportWidth - totalWidth - 4;
-    if (spare <= 0) return;
+    if (spare <= 0) {
+      if (this.filled && retry && totalWidth - viewportWidth > 2) {
+        this.autoSizeGridColumns(); // resets `filled`
+        this.fillSpareWidth(false);
+      }
+      return;
+    }
 
     const growable = columns.filter((col) => {
       const def = col.getColDef();
-      return !def.flex && !def.suppressSizeToFit;
+      return !def.flex && !def.suppressSizeToFit && !!def.field;
     });
     if (growable.length === 0) return;
 
-    // The spare width goes to the one widest column (the one holding the most text), not to every column: spreading it
-    // equally opened a wide empty gap after short columns such as an ID or a Type. The grid still fills its container (no
-    // empty strip on the right), every other column keeps its content width, and only ever widens a column, so no text is
-    // squeezed.
-    const withField = growable.filter((col) => !!col.getColDef().field);
-    const pool = withField.length ? withField : growable;
-    const widest = pool.reduce((a, b) => (b.getActualWidth() > a.getActualWidth() ? b : a));
+    // The spare width is shared out in proportion to each column's content width, so every column widens by the same
+    // percentage: a short column (an ID, a Type) stays short, a long one gets more, and no single column is left with a big
+    // empty gap after its text. Only ever widens, so no text is squeezed.
+    const growTotal = growable.reduce((sum, col) => sum + col.getActualWidth(), 0);
+    if (growTotal <= 0) return;
     this.gridApi.applyColumnState({
-      state: [{ colId: widest.getColId(), width: widest.getActualWidth() + spare }],
+      state: growable.map((col) => ({
+        colId: col.getColId(),
+        width: col.getActualWidth() + Math.floor((spare * col.getActualWidth()) / growTotal),
+      })),
     });
+    this.filled = true;
   }
 
   // The grid's own width changes after the first fill when the page layout settles (side menu, tabs, modal opening) or the

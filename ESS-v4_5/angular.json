@@ -38,6 +38,7 @@
               "node_modules/bootstrap-icons/font/bootstrap-icons.css",
               "node_modules/ng-zorro-antd/ng-zorro-antd.min.css",
               "node_modules/quill/dist/quill.snow.css",
+              "node_modules/quill-table-better/dist/quill-table-better.css",
               "src/styles.css"
             ],
             "scripts": [

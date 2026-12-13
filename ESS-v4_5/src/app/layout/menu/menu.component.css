@@ -841,3 +841,61 @@ ul {
   opacity: 0;
   visibility: hidden;
 }
+
+/* ===== Current page ===================================================================================================
+   The page the user is on is marked in the menu: the item itself is filled (class "activepage"), and every section above
+   it is tinted ("has-active") -- including a root icon in the collapsed, icon-only menu, where no submenu is visible.
+   These sit last and are written out for each level because the submenu rules above (level-2 has a transparent
+   background, hover has its own) would otherwise win on specificity / order. */
+.menu-item.activepage > .menu-link,
+.submenu .menu-item.activepage > .menu-link,
+.submenu.level-2 .menu-item.activepage > .menu-link {
+  background: #27347c;
+  color: #fff;
+  font-weight: 600;
+  transform: translateX(0);
+  box-shadow: 0 2px 8px rgba(39, 52, 124, 0.25);
+}
+
+  .menu-item.activepage > .menu-link:hover,
+  .submenu .menu-item.activepage > .menu-link:hover,
+  .submenu.level-2 .menu-item.activepage > .menu-link:hover {
+    background: #1e2966;
+    color: #fff;
+  }
+
+  .submenu .menu-item.activepage > .menu-link::before {
+    background: transparent;
+  }
+
+.menu-item.activepage > .menu-link .menu-icon,
+.menu-item.activepage > .menu-link .submenu-indicator {
+  color: #fff;
+}
+
+.menu-item.has-active > .menu-link {
+  background: #e8ebf8;
+  color: #27347c;
+  font-weight: 600;
+  box-shadow: inset 3px 0 0 #27347c;
+}
+
+  .menu-item.has-active > .menu-link:hover {
+    background: #dde1f5;
+    color: #1e2966;
+  }
+
+.menu-item.has-active > .menu-link .menu-icon {
+  color: #27347c;
+}
+
+/* Collapsed (icon-only) menu: the section holding the current page shows as filled as the page itself would. */
+.modern-menu:not(.expanded) .root-item.has-active > .menu-link {
+  background: #27347c;
+  color: #fff;
+  box-shadow: 0 2px 8px rgba(39, 52, 124, 0.25);
+}
+
+  .modern-menu:not(.expanded) .root-item.has-active > .menu-link .menu-icon {
+    color: #fff;
+  }

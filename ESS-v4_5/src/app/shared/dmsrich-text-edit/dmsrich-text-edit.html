@@ -113,6 +113,8 @@
 
     <quill-editor
       #editor
+      [modules]="editorModules"
+      [customModules]="customModules"
       [class.dms-editor-readonly]="IsReadyOnly"
       format="html"
       [ngStyle]="editorStyle"

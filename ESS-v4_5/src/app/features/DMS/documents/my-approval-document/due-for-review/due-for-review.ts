@@ -6,6 +6,7 @@ import { NzModalModule, NzModalService } from 'ng-zorro-antd/modal';
 import { AgGridWrapper } from '@app/shared/ag-grid-wrapper/ag-grid-wrapper';
 import { DocumentService } from '@app/shared/services/document.service';
 import { NotificationToastService } from '@app/shared/notification/notification.service';
+import { openDocumentPreview } from '@app/shared/document-preview/document-preview';
 
 /**
  * "Due for Review" tab of My Approvals - Documents.
@@ -41,7 +42,20 @@ export class DocumentDueForReview {
 
   columnDefs: ColDef[] = [
     { field: 'documentNumber', headerName: 'Document Number' },
-    { field: 'documentName', headerName: 'Document Name' },
+    {
+      field: 'documentName',
+      headerName: 'Document Name',
+      // Same hyperlink-to-Preview as the other My Approvals grids. These are Effective documents, so it is the version in force.
+      cellRenderer: (params: any) => {
+        if (!params.data) return '';
+        const text = String(params.value || 'View').replace(/&/g, '&amp;').replace(/</g, '&lt;');
+        return `<span style="color:#1976d2; cursor:pointer; text-decoration:underline" data-action="open">${text}</span>`;
+      },
+      onCellClicked: (event: any) => {
+        if (!event?.data?.id) return;
+        openDocumentPreview(this.modal, { documentId: Number(event.data.id), pending: false, title: event.data.documentName });
+      },
+    },
     { field: 'documentType', headerName: 'Document Type' },
     { field: 'division', headerName: 'Division' },
     { field: 'department', headerName: 'Department' },

@@ -32,7 +32,8 @@ import { VERSION } from '@angular/core';
 import { DmsAiService } from '@app/shared/services/dms-ai.service';
 import { buildReviewHtml, reviewTokens } from '@app/shared/utils/ai-review-diff';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
-import { normalizeLoadedTables, normalizePastedTables, pastedColorMatcher, tableBorderMatcher, wordListMatcher } from '@app/shared/utils/quill-word-paste';
+import { pastedColorMatcher, wordListMatcher } from '@app/shared/utils/quill-word-paste';
+import { EDITOR_MODULES, TABLE_CUSTOM_MODULES, editorHtml, loadHtml } from '@app/shared/utils/quill-table-setup';
 
 /** One run of text in the AI review dialog: unchanged, removed by the AI, or added by it. */
 export interface DiffSegment {
@@ -110,6 +111,10 @@ export class DMSRichTextEdit implements OnInit, OnDestroy {
   // @ViewChild('editor') editor: QuillEditorComponent;
   // editor!: QuillEditorComponent;
   contentChange: string = '';
+
+  /** The editor's toolbar and table support (see quill-table-setup.ts). */
+  editorModules = EDITOR_MODULES;
+  customModules = TABLE_CUSTOM_MODULES;
 
   modules = {
     toolbar: {
@@ -262,13 +267,13 @@ export class DMSRichTextEdit implements OnInit, OnDestroy {
       // Same call ngOnChanges uses to load content: on its own it replaces the whole document.
       // (Clearing first with setText('') leaves Quill's trailing newline behind as an extra
       // empty paragraph.)
-      this.editor.quillEditor.clipboard.dangerouslyPasteHTML(corrected);
+      loadHtml(this.editor.quillEditor, corrected);
 
       // Read back what Quill actually holds rather than assuming it kept our markup verbatim --
       // it normalises as it parses. Emitting the normalised value is what the parent would have
       // received from a real edit, and it keeps ngOnChanges' 'incoming !== current' guard from
       // firing a redundant re-paste that would jump the cursor.
-      applied = this.editor.quillEditor.root.innerHTML;
+      applied = editorHtml(this.editor.quillEditor);
     }
 
     this.contentHtml = applied;
@@ -489,14 +494,17 @@ export class DMSRichTextEdit implements OnInit, OnDestroy {
       // being truthy) -- otherwise clearing contentHtml externally, e.g. removing an uploaded
       // file whose conversion had populated the editor, left the stale content on screen even
       // though the parent's own state was already cleared.
-      const current = this.editor.quillEditor.root.innerHTML;
+      const current = editorHtml(this.editor.quillEditor);
       const incoming = this.contentHtml || '';
-      if (incoming !== current) {
+      // The table plugin writes a cell's attributes in its own order, so the same document can read back as a different string: what this
+      // editor itself last sent up is the same document too, however it is spelled.
+      if (incoming !== current && incoming !== this.contentChange) {
         if (incoming) {
-          this.editor.quillEditor.clipboard.dangerouslyPasteHTML(normalizeLoadedTables(incoming));
+          loadHtml(this.editor.quillEditor, incoming);
         } else {
           this.editor.quillEditor.setText('');
         }
+        this.contentChange = incoming;
       }
     }
   }
@@ -506,27 +514,8 @@ export class DMSRichTextEdit implements OnInit, OnDestroy {
   quill.clipboard.addMatcher(Node.ELEMENT_NODE, wordListMatcher);
   // Light text / dark background brought along from a dark page would make the pasted block unreadable on the white document.
   quill.clipboard.addMatcher(Node.ELEMENT_NODE, pastedColorMatcher);
-  // A table from an uploaded Word file keeps its border look (only horizontal lines, none ...); Quill numbers pasted rows itself and would drop it.
-  quill.clipboard.addMatcher('tr', tableBorderMatcher);
-
-  // A table pasted from Word (cells with several paragraphs / bullets, merged cells) is tidied into a plain grid first; Quill's cells hold one
-  // line each, and it used to cut such a table into pieces. Runs before Quill's own paste handling and only when the clipboard holds a table.
-  quill.root.addEventListener(
-    'paste',
-    (event: ClipboardEvent) => {
-      const html = event.clipboardData?.getData('text/html');
-      if (!html || !/<table/i.test(html)) return;
-      event.preventDefault();
-      event.stopImmediatePropagation();
-      const range = quill.getSelection(true);
-      if (range && range.length > 0) quill.deleteText(range.index, range.length, 'user');
-      quill.clipboard.dangerouslyPasteHTML(range ? range.index : quill.getLength(), normalizePastedTables(html), 'user');
-    },
-    true,
-  );
-
   if (this.contentHtml) {
-    quill.clipboard.dangerouslyPasteHTML(normalizeLoadedTables(this.contentHtml));
+    loadHtml(quill, this.contentHtml);
   }
 
   // The instance only exists from here on, so a read-only editor has to be locked at creation
@@ -552,7 +541,7 @@ export class DMSRichTextEdit implements OnInit, OnDestroy {
     // contentHtml = '' while this editor was already mid-render.
     if (quill.source && quill.source !== 'user') return;
 
-    this.contentChange = quill.editor.root.innerHTML;
+    this.contentChange = editorHtml(quill.editor ?? this.editor.quillEditor);
     this.contentHtmlChange.emit(this.contentChange);
   }
 

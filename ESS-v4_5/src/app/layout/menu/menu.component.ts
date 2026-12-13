@@ -13,7 +13,9 @@ import {
   ElementRef
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { RouterModule } from '@angular/router';
+import { NavigationEnd, Router, RouterModule } from '@angular/router';
+import { Subscription } from 'rxjs';
+import { filter } from 'rxjs/operators';
 import { FormsModule } from '@angular/forms'; // Added for ngModel
 import { DataService } from '@app/core/services/data.service';
 
@@ -82,15 +84,79 @@ export class MenuComponent implements OnDestroy {
   private hoverHost?: HTMLElement;
   private hoverActive?: HTMLElement | null = null;
 
+  // The page the user is on, as the menu shows it: the one leaf item that matches the URL, and every item above it (so the
+  // section it lives in can be marked too, even when its submenu is collapsed or the whole menu is in icon-only mode).
+  activeLeaf: MenuItem | null = null;
+  private activeChain = new Set<MenuItem>();
+  private routerSub?: Subscription;
+
   constructor(
     private _dataService: DataService,
     private renderer: Renderer2,
-    private elRef: ElementRef
+    private elRef: ElementRef,
+    private router: Router
   ) { }
 
   public ngOnInit() {
     this.RootItems = [];
     this.getMenuData();
+    this.routerSub = this.router.events
+      .pipe(filter((e) => e instanceof NavigationEnd))
+      .subscribe(() => this.updateActiveItem(true));
+  }
+
+  isActive(item: MenuItem): boolean {
+    return item === this.activeLeaf;
+  }
+
+  /** True for the item itself and for every parent above the current page. */
+  hasActive(item: MenuItem): boolean {
+    return this.activeChain.has(item);
+  }
+
+  private normalizePath(url: string | undefined | null): string {
+    let p = (url || '').split('?')[0].split('#')[0].trim().toLowerCase();
+    if (!p) return '';
+    if (!p.startsWith('/')) p = '/' + p;
+    return p.length > 1 ? p.replace(/\/+$/, '') : p;
+  }
+
+  /** Finds the menu item for the current URL (exact match first, else the longest parent path) and opens the sections above it. */
+  private updateActiveItem(openParents: boolean): void {
+    const current = this.normalizePath(this.router.url);
+    let best: { chain: MenuItem[]; len: number; exact: boolean } | null = null;
+
+    const visit = (items: MenuItem[] | undefined, trail: MenuItem[]) => {
+      for (const it of items || []) {
+        const here = [...trail, it];
+        const nav = this.normalizePath(it.NavigateUrl);
+        if (nav && nav !== '/' && !it.ClsSep && !it.CLSSEP) {
+          const exact = current === nav;
+          if (exact || current.startsWith(nav + '/')) {
+            if (!best || (exact && !best.exact) || (exact === best.exact && nav.length > best.len)) {
+              best = { chain: here, len: nav.length, exact };
+            }
+          }
+        }
+        visit(it.child, here);
+        visit(it.subChild, here);
+      }
+    };
+    visit(this.RootItems, []);
+
+    const found = best as { chain: MenuItem[] } | null;
+    const leaf = found ? found.chain[found.chain.length - 1] : null;
+    const changed = leaf !== this.activeLeaf;
+    this.activeLeaf = leaf;
+    this.activeChain = new Set(found ? found.chain : []);
+
+    // Show where the user is: open the sections above the current page. Only when the page changes, so a section the user
+    // closes by hand stays closed until they go somewhere else.
+    if (openParents && changed && found && this.isExpanded) {
+      const [root, child] = found.chain;
+      if (root?.child?.length) this.openSubmenus[this.key(root.Value)] = true;
+      if (root && child?.subChild?.length) this.openSubmenus[this.getSubmenuKey(root.Value, child.Value)] = true;
+    }
   }
 
   getMenuData(): void {
@@ -99,6 +165,7 @@ export class MenuComponent implements OnDestroy {
         // Names the DMS shows differently from the database (see form-display-names.ts), before anything reads them.
         renameMenuItems(data);
         this.RootItems = data;
+        this.updateActiveItem(true);
         this.menuLoaded.emit(data); // ← emit after load
       },
       error: (err) => {
@@ -118,6 +185,7 @@ export class MenuComponent implements OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.routerSub?.unsubscribe();
     this.closeFlyout(true);
     this.closeSearchFlyout();
     if (this.searchTimeout) {

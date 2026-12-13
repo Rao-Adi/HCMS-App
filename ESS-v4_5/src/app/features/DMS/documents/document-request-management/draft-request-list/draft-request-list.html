@@ -51,13 +51,19 @@
             *ngIf="selectedDraftRequest?.status === 'Reverted' && revertedObservations.length > 0"
           >
             <h3 class="PnlHeader">Reviewer Observation</h3>
-            <!-- Just the observation text -- who/role/designation/when are already one click
+            <!-- The reviewer, then the observation text; the full history is also one click
                  away via the "Reverted" status hyperlink's full history modal. -->
             <div
               *ngFor="let o of revertedObservations; let last = last"
-              [innerHTML]="o.Observation"
               [ngClass]="{ 'mb-3 pb-3 border-bottom': !last }"
-            ></div>
+            >
+              <div class="mb-1 text-muted small" *ngIf="o.ReviewerName">
+                <i class="bi bi-person-circle me-1"></i><strong>{{ o.ReviewerName }}</strong
+                ><span *ngIf="o.ReviewerRole"> ({{ o.ReviewerRole }})</span
+                ><span *ngIf="o.ActionAt"> &middot; {{ o.ActionAt }}</span>
+              </div>
+              <div [innerHTML]="o.Observation"></div>
+            </div>
           </div>
           <!-- A Revision draft says which document it revises, and its proposed version -- the rest
                of the panel (justification, cabinet, users, distribution, content) is the same as

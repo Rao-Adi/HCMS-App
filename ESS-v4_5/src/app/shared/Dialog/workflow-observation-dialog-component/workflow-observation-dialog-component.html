@@ -69,7 +69,15 @@
         Observation is required
       </div>
 
-      <div class="row mt-4 pb-3">
+      <div class="alert alert-info py-2 px-3 mt-3 mb-0 small d-flex align-items-center gap-2" role="note">
+        <i class="bi bi-info-circle flex-shrink-0" style="font-size: 1rem; line-height: 1"></i>
+        <div style="line-height: 1.4">
+          <b>Submit</b> sends your {{ modalData.action ? (modalData.action | lowercase) + ' decision' : 'decision' }} and this observation together.
+          <b>Save Observation</b> only saves the observation as a draft; nothing is submitted.
+        </div>
+      </div>
+
+      <div class="row mt-3 pb-3">
         <div class="col-lg-12 col-md-12 col-sm-12 d-flex justify-content-center align-items-center gap-3">
           <button
             type="button"

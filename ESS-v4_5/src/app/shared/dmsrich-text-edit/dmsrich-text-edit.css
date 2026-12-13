@@ -399,8 +399,24 @@ body.dms-editor-fs-open {
   overflow: hidden;
 }
 
-/* Tables from an uploaded Word file keep how their borders looked there (see docx-to-html.ts): the row id says which look.
+/* Tables from an uploaded Word file keep how their borders looked there (see docx-to-html.ts): the table's class says which look
+   (dx-h / dx-v / dx-n; older saved content carries it in the row id instead).
    Only horizontal lines (a line under each row), only vertical lines, or none at all. A full grid has no marker and stays as it is. */
+.ql-editor table.dx-h td,
+.ql-editor table.dx-h th {
+  border-top: none;
+  border-left: none;
+  border-right: none;
+}
+.ql-editor table.dx-v td,
+.ql-editor table.dx-v th {
+  border-top: none;
+  border-bottom: none;
+}
+.ql-editor table.dx-n td,
+.ql-editor table.dx-n th {
+  border: none;
+}
 .ql-editor td[data-row^="dxh-"] {
   border-top: none;
   border-left: none;
@@ -413,3 +429,46 @@ body.dms-editor-fs-open {
 .ql-editor td[data-row^="dxn-"] {
   border: none;
 }
+
+/* The table editing bars (insert / delete rows, merge cells ...) are for writing; a read-only editor shows the table only. */
+.dms-editor-readonly .ql-table-menus-container,
+.dms-editor-readonly .ql-operate-line-container,
+.dms-editor-readonly .ql-operate-block {
+  display: none !important;
+}
+
+/* The font size / font family pickers show the value itself as their label. */
+.ql-snow .ql-picker.ql-fontsize,
+.ql-snow .ql-picker.ql-fontfamily { width: 110px; }
+.ql-snow .ql-picker.ql-fontsize { width: 70px; }
+.ql-snow .ql-picker.ql-fontsize .ql-picker-label::before,
+.ql-snow .ql-picker.ql-fontfamily .ql-picker-label::before { content: attr(data-value); }
+.ql-snow .ql-picker.ql-fontsize .ql-picker-item::before,
+.ql-snow .ql-picker.ql-fontfamily .ql-picker-item::before { content: attr(data-value); }
+.ql-snow .ql-picker.ql-fontsize .ql-picker-label:not([data-value])::before { content: 'Size'; }
+.ql-snow .ql-picker.ql-fontfamily .ql-picker-label:not([data-value])::before { content: 'Font'; }
+
+/* A page break from the uploaded Word file (or inserted with the toolbar): a dashed line with a label; the Word download has a real page break here. */
+.ql-editor .dx-page-break {
+  position: relative;
+  height: 0;
+  margin: 18px 0;
+  border-top: 2px dashed #94a3b8;
+  user-select: none;
+}
+.ql-editor .dx-page-break::after {
+  content: 'Page break';
+  position: absolute;
+  top: -9px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 0 8px;
+  font-size: 11px;
+  line-height: 16px;
+  color: #64748b;
+  background: #fff;
+}
+.ql-snow .ql-toolbar button.ql-pagebreak,
+.ql-snow.ql-toolbar button.ql-pagebreak { width: auto; padding: 0 6px; }
+.ql-snow .ql-toolbar button.ql-pagebreak::after,
+.ql-snow.ql-toolbar button.ql-pagebreak::after { content: 'Page break'; font-size: 11px; line-height: 24px; color: #444; }

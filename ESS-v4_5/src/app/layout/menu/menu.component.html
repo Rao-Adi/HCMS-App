@@ -116,6 +116,8 @@
       <li *ngFor="let root of RootItems"
           class="menu-item root-item Menu_{{root.Value.split(' ')[0]}}"
           [class.has-children]="root.child?.length"
+          [class.activepage]="isActive(root)"
+          [class.has-active]="hasActive(root) && !isActive(root)"
           [class.open]="openSubmenus[key(root.Value)]">
 
         <a class="menu-link d-flex align-items-center rounded-2"
@@ -124,6 +126,7 @@
            (click)="handleRootClick($event, root)"
            (mouseenter)="showRootHint($event, root.Text)"
            (mouseleave)="hideRootHint()"
+           [attr.aria-current]="isActive(root) ? 'page' : null"
            [attr.title]="isExpanded ? root.Text : null"
            [attr.aria-expanded]="root.child?.length ? openSubmenus[key(root.Value)] : null">
           <i class="menu-icon bi" [ngClass]="'bi-' + getIconClass(root.Value)" aria-hidden="true"></i>
@@ -138,6 +141,8 @@
           <li *ngFor="let child of root.child"
               class="menu-item {{child.Class || ''}}"
               [class.has-children]="child.subChild?.length"
+              [class.activepage]="isActive(child)"
+              [class.has-active]="hasActive(child) && !isActive(child)"
               [class.open]="openSubmenus[getSubmenuKey(root.Value, child.Value)]">
 
             <div *ngIf="child.ClsSep" class="separator"></div>
@@ -147,6 +152,7 @@
                [routerLink]="(!child.subChild?.length && child.NavigateUrl) ? [child.NavigateUrl.toLowerCase()] : null"
                [href]="(child.subChild?.length) ? '#' : null"
                (click)="handleL1Click($event, root, child)"
+               [attr.aria-current]="isActive(child) ? 'page' : null"
                [attr.title]="child.Text"
                [attr.aria-expanded]="child.subChild?.length ? openSubmenus[getSubmenuKey(root.Value, child.Value)] : null">
               <span class="menu-text flex-grow-1 text-truncate">{{child.Text}}</span>
@@ -155,13 +161,14 @@
             </a>
 
             <ul class="submenu level-2 list-unstyled" *ngIf="isExpanded && child.subChild?.length && openSubmenus[getSubmenuKey(root.Value, child.Value)]">
-              <li *ngFor="let sub of child.subChild" class="menu-item {{sub.Class || ''}}">
+              <li *ngFor="let sub of child.subChild" class="menu-item {{sub.Class || ''}}" [class.activepage]="isActive(sub)">
                 <div *ngIf="sub.ClsSep || sub.CLSSEP" class="separator"></div>
 
                 <a *ngIf="!sub.ClsSep && !sub.CLSSEP"
                    class="menu-link d-flex align-items-center rounded-2"
                    [routerLink]="sub.NavigateUrl ? [sub.NavigateUrl.toLowerCase()] : null"
                    (click)="selectIfLeaf(sub)"
+                   [attr.aria-current]="isActive(sub) ? 'page' : null"
                    [attr.title]="sub.Text">
                   <span class="menu-text flex-grow-1 text-truncate">{{sub.Text}}</span>
                   <span *ngIf="sub.count" class="menu-count sub-count">{{sub.count}}</span>
@@ -180,7 +187,8 @@
       <ng-container *ngIf="level === 1">
         <div class="flyout-header">{{ root.Text }}</div>
         <ul class="submenu level-1 in-flyout list-unstyled">
-          <li *ngFor="let c of root.child" class="menu-item" [class.has-children]="c.subChild?.length">
+          <li *ngFor="let c of root.child" class="menu-item" [class.has-children]="c.subChild?.length"
+              [class.activepage]="isActive(c)" [class.has-active]="hasActive(c) && !isActive(c)">
             <div *ngIf="c.ClsSep" class="separator"></div>
 
             <a *ngIf="!c.ClsSep"
@@ -201,7 +209,7 @@
       <ng-container *ngIf="level === 2">
         <div class="flyout-header">{{ child.Text }}</div>
         <ul class="submenu level-2 in-flyout list-unstyled">
-          <li *ngFor="let s of child.subChild" class="menu-item">
+          <li *ngFor="let s of child.subChild" class="menu-item" [class.activepage]="isActive(s)">
             <div *ngIf="s.ClsSep || s.CLSSEP" class="separator"></div>
 
             <a *ngIf="!s.ClsSep && !s.CLSSEP"

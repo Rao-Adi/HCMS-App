@@ -634,6 +634,10 @@ export class DraftRequestList {
           // via the "Reverted" status hyperlink's full history modal (openObservationModal).
           this.revertedObservations = (response?.Data || []).map((item: any) => ({
             Observation: item.Observation,
+            // Who sent it back, so the author knows whom to ask about it.
+            ReviewerName: item.EmployeeName,
+            ReviewerRole: item.RoleName || item.Designation,
+            ActionAt: new CustomDateFormatPipe().transform(item.ActionAt || item.actionAt || item.StatusUpdatedOn || ''),
           }));
           this.finishDetailLoad();
         },
