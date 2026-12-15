@@ -34,6 +34,7 @@ import { buildReviewHtml, reviewTokens } from '@app/shared/utils/ai-review-diff'
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { pastedColorMatcher, wordListMatcher } from '@app/shared/utils/quill-word-paste';
 import { EDITOR_MODULES, TABLE_CUSTOM_MODULES, editorHtml, loadHtml } from '@app/shared/utils/quill-table-setup';
+import { installWordPaste } from '@app/shared/utils/word-html-paste';
 
 /** One run of text in the AI review dialog: unchanged, removed by the AI, or added by it. */
 export interface DiffSegment {
@@ -514,6 +515,9 @@ export class DMSRichTextEdit implements OnInit, OnDestroy {
   quill.clipboard.addMatcher(Node.ELEMENT_NODE, wordListMatcher);
   // Light text / dark background brought along from a dark page would make the pasted block unreadable on the white document.
   quill.clipboard.addMatcher(Node.ELEMENT_NODE, pastedColorMatcher);
+  // Content copied from Word is converted to the same HTML an uploaded Word file gets (tables, widths, borders, numbering, fonts), so a pasted
+  // document looks like the one in Word. Anything not from Word is pasted the editor's usual way.
+  installWordPaste(quill);
   if (this.contentHtml) {
     loadHtml(quill, this.contentHtml);
   }
