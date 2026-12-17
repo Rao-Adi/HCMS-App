@@ -59,15 +59,6 @@
   margin-left: 0 !important;
 }
 
-/* A paragraph of the body that sits outside the content box (e.g. the Distribution List heading of a template whose content is
-   not in a box) carries the same negative indent, which the renderer does apply to paragraphs but not to tables -- so it
-   would sit left of the tables it heads. Keep it with them. */
-:host ::ng-deep section.docx > article > p {
-  margin-left: 0 !important;
-  padding-left: 0 !important;
-  text-indent: 0 !important;
-}
-
 /* HEADER_FOOTER_PARAGRAPH_FIX
    The line under the signature block in the footer (the template's "Note: This SOP is confidential and private...") carries a hanging
    indent (text-indent: -31.5pt), which pulled its first line out past the left margin -- to the left of the table above it and of the

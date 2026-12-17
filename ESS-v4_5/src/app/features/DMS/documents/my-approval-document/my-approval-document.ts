@@ -1361,6 +1361,7 @@ export class MyApprovalDocument implements OnInit, OnDestroy {
         id: rowData.Id ?? rowData.id,
         entityType: 'Document',
         mode: 'view',
+        includeMyDraft: this.selectedTab === 'Pending',
         action: 'Approver',
         // 'All', not selectedTab. The backend filter matches a step's own Decision value, and
         // those are only ever Approved / Rejected / Reworked -- 'Pending' matches nothing at all,

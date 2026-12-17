@@ -127,6 +127,7 @@ export class DocumentPreviewModal implements AfterViewInit, OnDestroy {
               renderFootnotes: true,
               renderEndnotes: true,
             });
+            this.keepBodyTextOnPage();
             this.fitPagesToWidth();
             // A Word document already carries the Distribution List and Document Users after its content (the server puts them
             // there, so Download has them too) -- the block below is only for other file types. A request's Word file carries them
@@ -156,6 +157,15 @@ export class DocumentPreviewModal implements AfterViewInit, OnDestroy {
         }
         this.fail(text || 'The document could not be loaded.');
       },
+    });
+  }
+
+  // A body paragraph with a NEGATIVE indent (the Distribution List heading, lined up with the template's header box) is
+  // moved back to the margin: the tables under it are fitted to the margin (see the stylesheet), and the renderer would
+  // leave the heading sticking out to their left. Every other indent -- nested bullets, indented clauses -- is kept.
+  private keepBodyTextOnPage(): void {
+    this.docHost.nativeElement.querySelectorAll<HTMLElement>('section.docx > article > p').forEach((p) => {
+      if ((p.style.marginInlineStart || p.style.marginLeft).startsWith('-')) p.style.marginInlineStart = '0';
     });
   }
 

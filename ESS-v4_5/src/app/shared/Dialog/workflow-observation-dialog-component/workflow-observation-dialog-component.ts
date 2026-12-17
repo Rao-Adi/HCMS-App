@@ -193,6 +193,7 @@ export class WorkflowObservationDialogComponent implements OnInit {
         } else {
           this.observations = [];
         }
+        if (this.modalData.includeMyDraft) this.addMyDraft(entityType, entityId);
       },
       error: (err) => {
         // this._notificationToastService.createNotification(
@@ -201,6 +202,18 @@ export class WorkflowObservationDialogComponent implements OnInit {
         //   err?.Message || 'Failed to fetch document details.',
         // );
       },
+    });
+  }
+
+  // "Save Observation" keeps the text as the user's own draft, which is not part of the workflow history above. It is
+  // listed as one more row so it can be read before any action is taken. A draft whose text has since been submitted
+  // (the saved copy stays behind) is not listed twice.
+  private addMyDraft(entityType: string, entityId: number): void {
+    const plain = (html: any) => String(html ?? '').replace(/<[^>]*>|&nbsp;|\s+/g, '');
+    this._employeeDraftObservationService.getDraftObservation(entityType, entityId).subscribe((res) => {
+      const text: string = res?.Data?.ObservationText ?? '';
+      if (!plain(text) || this.observations.some((o) => plain(o.Observation) === plain(text))) return;
+      this.observations = [...this.observations, { EmployeeName: 'You', Observation: text, isDraft: true, ActionAt: '' }];
     });
   }
 

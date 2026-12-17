@@ -89,12 +89,7 @@ export class MandatoryCabinetWisePopup {
         this.cabinetGridService.loadDropdownData(levels).subscribe(() => this.buildGrid());
       });
 
-      this.GetAllAttributeMandatoryScopes({
-        pageNumber: 1,
-        pageSize: this.selectedPageSize,
-        sortModel: [], // or your current sort/filter model
-        filterModel: {},
-      });
+      this.loadScopes();
       // this.getAllDivisionList();
       // this.getAllDepartmentList();
       // this.getAllSubDepartmentList();
@@ -169,144 +164,51 @@ export class MandatoryCabinetWisePopup {
   }
 
   onRowAdded(event: { rowData: any }): void {
-    const { rowData } = event; 
-    const payLoad = {
-      documentAttributeId: this.cabinetId,
-      divisionCode: rowData.level1Id || rowData.level1Id,
-      departmentCode: rowData.level2Id || rowData.level2Id,
-      subDepartmentCode: rowData.level3Id || rowData.level3Id,
-      businessDomainCode: rowData.level4Id || rowData.level4Id,
-      isMandatory: rowData.mandatory,
-      IsActive: true,
-      IsDeleted: false,
-    };
-    this._attributeMandatoryService.create(payLoad).subscribe({
-      next: () => {
-        this._notificationToastService.createNotification(
-          'success',
-          'Document Attribute',
-          'Document Attribute created successfully!',
-        );
-
-        const rowWithId = {
-          ...rowData,
-          id: this.generateId(),
-          // Map dropdown IDs to display names
-          divisionName: this.getDisplayName(this.divisions, rowData.divisionName),
-          departmentName: this.getDisplayName(this.departments, rowData.departmentName),
-          subDepartmentName: this.getDisplayName(this.subDepartments, rowData.subDepartmentName),
-          mandatory: this.getDisplayName(this.mandatoryOptions, rowData.mandatory),
-        };
-
-        this.mandatoryCabinetData = [rowWithId, ...this.mandatoryCabinetData];
-      },
-      error: (err) => {
-        console.error('Create Document Attribute failed:', err);
-
-        // Default fallback message
-        let message = 'Something went wrong. Please try again.';
-
-        // Handle backend error message (common patterns)
-        if (err?.error?.Message) {
-          message = err.error.Message;
-        } else if (typeof err?.error === 'string') {
-          message = err.error;
-        }
-
-        this._notificationToastService.createNotification('error', 'Document Attribute', message);
-      },
+    this._attributeMandatoryService.create(this.toPayload(event.rowData)).subscribe({
+      next: () => this.saved('Mandatory setting added successfully!'),
+      error: (err) => this.failed(err),
     });
   }
 
   onRowUpdated(event: { rowData: any }): void {
-    const { rowData } = event;
-
-    //console.log('Row updated:', event);
-    // Update display names
-    const payLoad = {
-      documentAttributeId: this.cabinetId,
-      DivisionCode: rowData.divisionName,
-      DepartmentCode: rowData.departmentName,
-      SubDepartmentCode: rowData.subDepartmentName,
-      mandatory: rowData.mandatory,
-      IsActive: true,
-      IsDeleted: false,
-    };
+    const payLoad = { ...this.toPayload(event.rowData), id: event.rowData.Id, isActive: true };
     this._attributeMandatoryService.update(payLoad).subscribe({
-      next: () => {
-        this._notificationToastService.createNotification(
-          'success',
-          'Document Attribute',
-          'Document Attribute created successfully!',
-        );
-
-        const rowWithId = {
-          ...rowData,
-          id: this.generateId(),
-          // Map dropdown IDs to display names
-          divisionName: this.getDisplayName(this.divisions, rowData.divisionName),
-          departmentName: this.getDisplayName(this.departments, rowData.departmentName),
-          subDepartmentName: this.getDisplayName(this.subDepartments, rowData.subDepartmentName),
-          mandatory: this.getDisplayName(this.mandatoryOptions, rowData.mandatory),
-        };
-
-        this.mandatoryCabinetData = [rowWithId, ...this.mandatoryCabinetData];
-      },
-      error: (err) => {
-        console.error('Create Document Attribute failed:', err);
-
-        // Default fallback message
-        let message = 'Something went wrong. Please try again.';
-
-        // Handle backend error message (common patterns)
-        if (err?.error?.Message) {
-          message = err.error.Message;
-        } else if (typeof err?.error === 'string') {
-          message = err.error;
-        }
-
-        this._notificationToastService.createNotification('error', 'Document Attribute', message);
-      },
+      next: () => this.saved('Mandatory setting updated successfully!'),
+      error: (err) => this.failed(err),
     });
   }
 
   onRowDeleted(rowIndex: number): void {
-    // console.log('Row deleted at index:', rowIndex);
-    this.mandatoryCabinetData.splice(rowIndex, 1);
-    this.mandatoryCabinetData = [...this.mandatoryCabinetData];
+    const row = this.mandatoryCabinetData[rowIndex];
+    if (!row) return;
+    this._attributeMandatoryService.delete(String(row.Id)).subscribe({
+      next: () => this.saved('Mandatory setting deleted successfully!'),
+      error: (err) => this.failed(err),
+    });
   }
 
-  onCellValueChanged(event: { field: string; value: any; rowData: any; rowIndex: number }): void {
-    //console.log('Cell value changed:', JSON.stringify(event));
+  // The cabinet cells hold codes (level1Id..level4Id); a level left as "Any" is sent blank, meaning all.
+  private toPayload(row: any) {
+    const code = (value: any) => (value ? String(value) : null);
+    return {
+      documentAttributeId: this.cabinetId,
+      divisionCode: code(row.level1Id),
+      departmentCode: code(row.level2Id),
+      subDepartmentCode: code(row.level3Id),
+      businessDomainCode: code(row.level4Id),
+      isMandatory: row.mandatory === true,
+    };
+  }
 
-    event.rowData.divisionName = this.getDisplayName(this.divisions, event.rowData.divisionName);
-    event.rowData.departmentName = this.getDisplayName(
-      this.departments,
-      event.rowData.departmentName,
-    );
-    event.rowData.subDepartmentName = this.getDisplayName(
-      this.subDepartments,
-      event.rowData.subDepartmentName,
-    );
-    event.rowData.mandatory = this.getDisplayName(this.mandatoryOptions, event.rowData.mandatory);
+  private saved(message: string): void {
+    this._notificationToastService.createNotification('success', 'Document Attribute', message);
+    this.loadScopes();
+  }
 
-    // Handle calculations if needed
-    //if (event.field === 'currentSalary' || event.field === 'incrementPercentage') {
-    // const currentSalary = event.rowData.currentSalary || 0;
-    // const incrementPercentage = event.rowData.incrementPercentage || 0;
-    // event.rowData.revisedSalary = currentSalary * (1 + incrementPercentage / 100);
-
-    // // Update the row
-    // this.mandatoryCabinetData[event.rowIndex] = { ...event.rowData };
-    //}
-
-    if (event.field === 'file-preview') {
-      // Handle file preview
-      //this.previewFile(event.value);
-    } else {
-      // Handle regular value changes
-      console.log('Cell value changed:', event);
-    }
+  private failed(err: any): void {
+    const message = err?.error?.Message || err?.Message || 'Something went wrong. Please try again.';
+    this._notificationToastService.createNotification('error', 'Document Attribute', message);
+    this.loadScopes(); // put the grid back to what is saved
   }
 
   onSelectionChanged(selectedRows: any[]): void {
@@ -323,48 +225,35 @@ export class MandatoryCabinetWisePopup {
     this.modalRef.close();
   }
 
-  GetAllAttributeMandatoryScopes(query: any) {
-    this._attributeMandatoryService
-      .getAttributeMandatoryScopesById(this.cabinetId)
-      .subscribe((res) => {
+  loadScopes() {
+    this._attributeMandatoryService.getAttributeMandatoryScopesById(this.cabinetId).subscribe({
+      next: (res) => {
         const items = res?.Data?.Items;
-        //console.log(items);
-        if (Array.isArray(items)) {
-          this.mandatoryCabinetData = items.map((item: any) => ({
-            Id: item.Id,
-            divisionName: item.Division,
-            level1Id: item.DivisionCode,
-            documentId: item.DocumentNumber,
-            documentName: item.DocumentName,
-            DocumentCode: item.DocumentCode,
-            level2Id: item.Department,
-            departmentId: item.DepartmentCode,
-            level3Id: item.SubDepartment,
-            subDepartmentId: item.SubDepartmentCode,
-            level4Id: item.BusinessDomain,
-            businessDomainId: item.BusinessDomainCode,
-            mandatory: item.IsMandatory,
-            CreatedAt: new CustomDateFormatPipe().transform(item.CreatedAt || ''),
-            CreatedBy: item.CreatedBy,
-            LastModifiedAt: new CustomDateFormatPipe().transform(item.LastModifiedAt || ''),
-            LastModifiedBy: item.LastModifiedBy,
-          }));
-        } else {
-          this.mandatoryCabinetData = [];
-        }
-      });
+        this.mandatoryCabinetData = Array.isArray(items)
+          ? items.map((item: any) => ({
+              Id: item.Id,
+              level1Id: item.DivisionCode,
+              level2Id: item.DepartmentCode,
+              level3Id: item.SubDepartmentCode,
+              level4Id: item.BusinessDomainCode,
+              mandatory: item.IsMandatory,
+              CreatedAt: new CustomDateFormatPipe().transform(item.CreatedAt || ''),
+              CreatedBy: item.CreatedBy,
+              LastModifiedAt: new CustomDateFormatPipe().transform(item.LastModifiedAt || ''),
+              LastModifiedBy: item.LastModifiedBy,
+            }))
+          : [];
+      },
+      // No rows at all is answered with "not found".
+      error: () => (this.mandatoryCabinetData = []),
+    });
   }
 
   onPageSizeChanged(event: { gridId: string; pageSize: number }) {
     const { gridId, pageSize } = event;
 
     this.divisionPageSize = pageSize;
-    this.GetAllAttributeMandatoryScopes({
-      pageNumber: 1,
-      pageSize: this.selectedPageSize,
-      sortModel: [], // or your current sort/filter model
-      filterModel: {},
-    });
+    this.loadScopes();
   }
 
   loadBusinessDomains(query: any): void {

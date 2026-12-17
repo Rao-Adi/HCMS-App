@@ -836,6 +836,7 @@ export class MyApprovalRequest implements OnInit, OnDestroy {
         id: rowData.Id ?? rowData.id,
         entityType: 'Request',
         mode: 'view',
+        includeMyDraft: this.selectedTab === 'Pending',
         action: 'Approver',
         // 'All' (not the tab): the backend filter matches a step's own decision, so 'Pending' matched nothing and 'Rejected'
         // left out reverted steps -- see loadObservations.

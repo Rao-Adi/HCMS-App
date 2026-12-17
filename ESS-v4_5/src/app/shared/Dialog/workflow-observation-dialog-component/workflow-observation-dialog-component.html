@@ -26,8 +26,8 @@
           <td class="obs" [innerHTML]="o.Observation"></td>
           <td>
             <!-- Same shared source as every other status in the product. -->
-            <span class="dms-status-pill" [ngClass]="statusClass(o.Decision)">
-              {{ statusLabel(o.Decision) }}
+            <span class="dms-status-pill" [ngClass]="statusClass(o.isDraft ? 'Draft' : o.Decision)">
+              {{ o.isDraft ? 'Saved (not submitted)' : statusLabel(o.Decision) }}
             </span>
           </td>
           <td class="audit-cell dms-dt">{{ o.ActionAt | dtLines }}</td>
